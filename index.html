@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>テルモピュライ 紀元前480年 | Thermopylae 480 BC</title>
+<meta name="description" content="紀元前480年、スパルタ王レオニダスが7000のギリシャ連合軍を率い、テルモピュライの隘路でペルシャの大軍を迎え撃つ。狭い地形を活かした防衛戦略を体験せよ。">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0a14;font-family:'Helvetica Neue',Arial,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#lang-toggle{position:fixed;top:8px;right:8px;z-index:100;display:flex;gap:2px;background:rgba(0,0,0,.6);border:1px solid rgba(205,127,50,.3);border-radius:6px;padding:2px}
+.lbtn{background:0 0;border:none;color:rgba(232,213,183,.4);font-size:11px;font-weight:700;padding:4px 8px;border-radius:4px;cursor:pointer}
+.lbtn.on{background:rgba(205,127,50,.4);color:#e8d5b7}
+#ov{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;z-index:50;pointer-events:none;opacity:0;transition:opacity .5s}
+#ov.on{pointer-events:all;opacity:1}
+#ov-bg{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(10,10,20,.88)}
+#ov-c{position:relative;z-index:1;max-width:440px;width:92%;text-align:center;color:#e8d5b7;padding:20px 0}
+#ov-c h1{font-size:clamp(22px,6vw,32px);font-weight:800;color:#ffd700;margin-bottom:4px;text-shadow:0 0 20px rgba(255,215,0,.3);line-height:1.3}
+#ov-c h2{font-size:clamp(16px,4vw,22px);font-weight:700;color:#cd7f32;margin-bottom:12px}
+#ov-c .sub{font-size:12px;color:rgba(232,213,183,.6);margin-bottom:16px}
+#ov-c .nar{font-size:clamp(12px,3.2vw,14px);line-height:1.9;margin-bottom:20px;text-align:left;padding:0 4px}
+#ov-c .nar b{color:#ffd700;font-weight:600}
+#ov-c .epi{font-size:clamp(11px,2.8vw,13px);line-height:1.8;color:rgba(232,213,183,.7);font-style:italic;margin:16px 0;padding:12px;border-left:2px solid rgba(205,127,50,.3)}
+.btn-go{display:inline-block;padding:12px 36px;background:linear-gradient(135deg,#8b6914,#cd7f32);color:#1a1a2e;font-size:15px;font-weight:700;border:none;border-radius:8px;cursor:pointer;letter-spacing:1px;margin-top:8px}
+.btn-go:active{transform:scale(.96)}
+#hud{position:fixed;top:8px;left:8px;z-index:30;display:none;flex-direction:column;gap:3px}
+#hud.on{display:flex}
+.hi{background:rgba(0,0,0,.55);border:1px solid rgba(205,127,50,.2);border-radius:4px;padding:3px 8px;font-size:11px;font-weight:600;color:#bfa97a;font-family:monospace}
+.hi .v{color:#ffd700}
+#tact{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:none;gap:16px;z-index:30}
+#tact.on{display:flex}
+.tb{width:56px;height:56px;border-radius:50%;border:2px solid rgba(205,127,50,.4);background:rgba(10,10,20,.7);color:#e8d5b7;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;transition:background .15s}
+.tb:active{background:rgba(205,127,50,.3)}
+.tb.cd{opacity:.35;pointer-events:none}
+.tb .tl{position:absolute;bottom:-16px;font-size:9px;color:rgba(232,213,183,.5);white-space:nowrap;font-family:sans-serif}
+#wa{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);z-index:40;pointer-events:none;font-size:clamp(16px,4.5vw,22px);font-weight:700;color:#ffd700;text-shadow:0 0 30px rgba(255,215,0,.4);opacity:0;text-align:center;width:90%}
+#wa.show{animation:wIn 2.5s ease-out forwards}
+@keyframes wIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.8)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.03)}75%{opacity:1}100%{opacity:0}}
+#pass-hint{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:31;font-size:11px;color:rgba(232,213,183,.4);pointer-events:none;display:none;text-align:center}
+#pass-hint.on{display:block}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="lang-toggle">
+<button class="lbtn on" onclick="setLang('ja')">JP</button>
+<button class="lbtn" onclick="setLang('en')">EN</button>
+</div>
+<div id="ov"><div id="ov-bg"></div><div id="ov-c"></div></div>
+<div id="hud">
+<div class="hi" id="hd"></div>
+<div class="hi" id="hg"></div>
+<div class="hi" id="hk"></div>
+</div>
+<div id="tact">
+<div style="position:relative"><button class="tb" id="bs" onclick="doShield()">🛡️</button><span class="tl" id="bsl"></span></div>
+<div style="position:relative"><button class="tb" id="bp" onclick="doPush()">⚔️</button><span class="tl" id="bpl"></span></div>
+</div>
+<div id="wa"></div>
+<div id="pass-hint"></div>
+
+<script>
+"use strict";
+
+/* ═══════════════════ LANGUAGE ═══════════════════ */
+let lang = 'ja';
+const T = {
+  ja: {
+    title: 'テルモピュライの隘路',
+    titleSub: '紀元前480年 8月',
+    titleNar: '<b>ペルシャ王クセルクセス1世</b>が率いる10万を超える大軍が、ギリシャに侵攻した。<br><br>スパルタ王<b>レオニダス</b>は、300人の精鋭スパルタ兵と約7,000の同盟軍を率いて、海岸沿いの狭い隘路<b>「テルモピュライ（熱き門）」</b>に布陣した。<br><br>狭い地形を活かし、数の不利を覆せ。',
+    start: 'はじめる',
+    day: '日目',
+    greeks: 'ギリシャ軍',
+    defeated: '撃破',
+    shield: '盾壁',
+    push: '突撃',
+    tapHint: 'タップで防衛線を移動',
+    day1title: '第1日 — メディア軍の攻撃',
+    day1nar: 'クセルクセスは最初に<b>メディア兵</b>を送り込んだ。「あの少数のギリシャ人を蹴散らせ」と命じたが、狭い隘路では大軍の数的優位が活かせない。<br><br><b>タップして防衛線を配置せよ。隘路の最も狭い地点が最強の防衛位置だ。</b>',
+    day2title: '第2日 — 不死隊',
+    day2nar: 'メディア軍の惨敗に激怒したクセルクセスは、精鋭部隊<b>「不死隊（アタナトイ）」</b>を投入した。1万人の精鋭近衛兵——倒れた者は即座に補充され、常に1万人を維持することからその名がついた。<br><br>しかしレオニダスは<b>偽装退却</b>の戦術を用いた。スパルタ兵が逃げるふりをして敵を誘い込み、一斉に反転攻撃する。',
+    day3title: '第3日 — 裏切り',
+    day3nar: '地元の男<b>エピアルテス</b>が、山を越えてギリシャ軍の背後に回る間道をペルシャ軍に教えた。<br><br>包囲を悟ったレオニダスは、大半の同盟軍を撤退させた。残ったのは<b>300人のスパルタ兵</b>と<b>700人のテスピアイ兵</b>。<br><br>これは勝てない戦いだ。<b>一人でも多くのペルシャ兵を倒し、ギリシャ本土が態勢を整える時間を稼げ。</b>',
+    lastStand: '最後の抗戦',
+    ending: '終幕',
+    endNar: 'レオニダスと残留した戦士たちは全滅した。しかしこの<b>3日間の犠牲</b>が、ギリシャに決定的な時間を与えた。<br><br>アテナイは市民を避難させ、1ヶ月後の<b>サラミスの海戦</b>でペルシャ艦隊を撃破。翌年の<b>プラタイアの戦い</b>でペルシャ陸軍も壊滅し、ギリシャは自由を守り抜いた。',
+    epitaph: '「旅人よ、スパルタ人に伝えよ。\nわれらは命に従い、ここに眠ると。」',
+    epitaphAttr: '— シモニデスの碑銘',
+    yourScore: 'あなたの戦果',
+    persDefeated: 'ペルシャ兵撃破',
+    daysHeld: '日間防衛',
+    greeksRemain: 'ギリシャ兵残存',
+    replay: 'もう一度',
+    wave: '第{n}波',
+    flanked: '背後から敵が！',
+  },
+  en: {
+    title: 'The Hot Gates',
+    titleSub: 'Thermopylae — August, 480 BC',
+    titleNar: '<b>King Xerxes I of Persia</b> invaded Greece with an army of over 100,000 men.<br><br>Spartan King <b>Leonidas</b> led 300 elite Spartans and ~7,000 allied Greeks to the narrow coastal pass of <b>Thermopylae ("The Hot Gates")</b>.<br><br>Use the narrow terrain to negate the enemy\'s numerical advantage.',
+    start: 'Begin',
+    day: '',
+    greeks: 'Greeks',
+    defeated: 'Defeated',
+    shield: 'Shield',
+    push: 'Push',
+    tapHint: 'Tap to position your line',
+    day1title: 'Day 1 — The Medes Attack',
+    day1nar: 'Xerxes sent the <b>Medes</b> first. "Scatter those few Greeks," he commanded. But in the narrow pass, his vast numbers count for nothing.<br><br><b>Tap to position your defensive line. The narrowest point of the pass is your strongest position.</b>',
+    day2title: 'Day 2 — The Immortals',
+    day2nar: 'Enraged by the Medes\' failure, Xerxes sent his elite <b>Immortals (Athanatoi)</b> — 10,000 royal guards, so named because fallen soldiers were instantly replaced, keeping their number constant.<br><br>Leonidas employed <b>feigned retreats</b>: Spartans pretended to flee, luring Persians forward, then turned to strike.',
+    day3title: 'Day 3 — Betrayal',
+    day3nar: 'A local man named <b>Ephialtes</b> revealed a mountain path that let the Persians circle behind the Greek line.<br><br>Realizing they were surrounded, Leonidas dismissed most allies. Only <b>300 Spartans</b> and <b>700 Thespians</b> remained.<br><br>This battle cannot be won. <b>Take down as many Persians as possible to buy time for Greece.</b>',
+    lastStand: 'Last Stand',
+    ending: 'Epilogue',
+    endNar: 'Leonidas and his remaining warriors were slain. But their <b>3-day sacrifice</b> gave Greece the time it needed.<br><br>Athens evacuated its citizens. One month later, the Greek fleet crushed the Persian navy at the <b>Battle of Salamis</b>. The following year, the Persian army was destroyed at <b>Plataea</b>. Greece preserved its freedom.',
+    epitaph: '"Go, tell the Spartans, stranger passing by,\nthat here, obedient to their laws, we lie."',
+    epitaphAttr: '— Epitaph by Simonides',
+    yourScore: 'Your Record',
+    persDefeated: 'Persians defeated',
+    daysHeld: 'days held',
+    greeksRemain: 'Greeks remaining',
+    replay: 'Play Again',
+    wave: 'Wave {n}',
+    flanked: 'Flanked from behind!',
+  }
+};
+function t(k){ return T[lang][k]||T.en[k]||k; }
+function setLang(l){
+  lang=l;
+  document.querySelectorAll('.lbtn').forEach((b,i)=>{
+    b.classList.toggle('on', (i===0&&l==='ja')||(i===1&&l==='en'));
+  });
+  updateHUD();
+  document.getElementById('bsl').textContent=t('shield');
+  document.getElementById('bpl').textContent=t('push');
+  document.getElementById('pass-hint').textContent=t('tapHint');
+}
+
+/* ═══════════════════ CANVAS SETUP ═══════════════════ */
+const cvs = document.getElementById('c');
+const ctx = cvs.getContext('2d');
+let W, H, dpr;
+
+function resize(){
+  dpr = Math.min(window.devicePixelRatio||1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  cvs.width = W * dpr;
+  cvs.height = H * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ═══════════════════ TERRAIN ═══════════════════ */
+const NARROW_X = 0.42;
+
+function mtnEdge(nx){
+  const d = nx - NARROW_X;
+  const sq = Math.exp(-d*d*18);
+  return 0.24 + 0.20 * sq;
+}
+function seaEdge(nx){
+  const d = nx - NARROW_X;
+  const sq = Math.exp(-d*d*18);
+  return 0.76 - 0.20 * sq;
+}
+function passWidth(nx){
+  return (seaEdge(nx) - mtnEdge(nx)) * H;
+}
+function passCenter(nx){
+  return ((seaEdge(nx) + mtnEdge(nx)) / 2) * H;
+}
+function isInPass(x, y){
+  const nx = x / W;
+  const top = mtnEdge(nx) * H;
+  const bot = seaEdge(nx) * H;
+  return y > top + 4 && y < bot - 4;
+}
+
+function drawTerrain(){
+  // Sky / background
+  ctx.fillStyle = '#0a0a14';
+  ctx.fillRect(0, 0, W, H);
+
+  // Pass ground
+  ctx.beginPath();
+  ctx.moveTo(0, mtnEdge(0)*H);
+  for(let x=0; x<=W; x+=3){
+    ctx.lineTo(x, mtnEdge(x/W)*H);
+  }
+  for(let x=W; x>=0; x-=3){
+    ctx.lineTo(x, seaEdge(x/W)*H);
+  }
+  ctx.closePath();
+  const gnd = ctx.createLinearGradient(0, H*0.3, 0, H*0.7);
+  gnd.addColorStop(0, '#7a6b4f');
+  gnd.addColorStop(0.5, '#8b7d5e');
+  gnd.addColorStop(1, '#6b5c42');
+  ctx.fillStyle = gnd;
+  ctx.fill();
+
+  // Mountain (top)
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(W, 0);
+  for(let x=W; x>=0; x-=3){
+    const base = mtnEdge(x/W)*H;
+    const jitter = Math.sin(x*0.05)*2 + Math.sin(x*0.13)*1.5;
+    ctx.lineTo(x, base + jitter);
+  }
+  ctx.closePath();
+  const mg = ctx.createLinearGradient(0, 0, 0, H*0.45);
+  mg.addColorStop(0, '#1a1a2e');
+  mg.addColorStop(0.6, '#2a2540');
+  mg.addColorStop(1, '#3d3552');
+  ctx.fillStyle = mg;
+  ctx.fill();
+
+  // Mountain snow caps
+  ctx.fillStyle = 'rgba(200,200,220,0.06)';
+  ctx.fillRect(0, 0, W, H*0.08);
+
+  // Sea (bottom)
+  ctx.beginPath();
+  for(let x=0; x<=W; x+=3){
+    const base = seaEdge(x/W)*H;
+    const jitter = Math.sin(x*0.04)*2 + Math.cos(x*0.11)*1;
+    if(x===0) ctx.moveTo(x, base+jitter);
+    else ctx.lineTo(x, base+jitter);
+  }
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  const sg = ctx.createLinearGradient(0, H*0.55, 0, H);
+  sg.addColorStop(0, '#0f3460');
+  sg.addColorStop(0.4, '#0d2b4a');
+  sg.addColorStop(1, '#081828');
+  ctx.fillStyle = sg;
+  ctx.fill();
+
+  // Wave shimmer on sea
+  ctx.strokeStyle = 'rgba(100,160,220,0.07)';
+  ctx.lineWidth = 1;
+  const t = Date.now()*0.001;
+  for(let i=0;i<5;i++){
+    const y = H*(0.78+i*0.04);
+    ctx.beginPath();
+    for(let x=0;x<W;x+=4){
+      ctx.lineTo(x, y + Math.sin(x*0.02+t+i)*3);
+    }
+    ctx.stroke();
+  }
+
+  // Hot springs steam near narrow point
+  const hx = NARROW_X * W;
+  const hy = seaEdge(NARROW_X) * H + 8;
+  ctx.fillStyle = 'rgba(180,200,220,0.04)';
+  for(let i=0;i<6;i++){
+    const ox = Math.sin(t*0.7+i*1.1)*12;
+    const oy = -Math.abs(Math.sin(t*0.5+i*0.8))*20 - i*8;
+    ctx.beginPath();
+    ctx.arc(hx+ox, hy+oy, 6+i*2, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Phocian Wall indicator at narrow point
+  ctx.strokeStyle = 'rgba(160,140,110,0.35)';
+  ctx.lineWidth = 3;
+  const wallX = NARROW_X * W - 10;
+  ctx.beginPath();
+  ctx.moveTo(wallX, mtnEdge(wallX/W)*H + 6);
+  ctx.lineTo(wallX, seaEdge(wallX/W)*H - 6);
+  ctx.stroke();
+
+  // Narrow point label
+  ctx.fillStyle = 'rgba(232,213,183,0.12)';
+  ctx.font = '9px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(lang==='ja'?'隘路':'Hot Gates', hx, mtnEdge(NARROW_X)*H - 6);
+}
+
+/* ═══════════════════ SOLDIERS ═══════════════════ */
+const GREEK = 0, PERSIAN = 1;
+const INF = 0, ARCHER = 1, IMMORTAL = 2;
+
+function makeSoldier(side, type, x, y){
+  const stats = side===GREEK
+    ? { hp:3, maxHp:3, atk:1.2, def:1.0, spd:0.6 }
+    : type===IMMORTAL
+      ? { hp:5, maxHp:5, atk:1.4, def:0.8, spd:0.5 }
+      : type===ARCHER
+        ? { hp:2, maxHp:2, atk:1.0, def:0.4, spd:0.45 }
+        : { hp:2, maxHp:2, atk:0.8, def:0.5, spd:0.55 };
+  return { side, type, x, y, ...stats, state:'march', target:null, cooldown:0, deadTimer:0 };
+}
+
+function drawSoldier(s){
+  if(s.state==='dead'){
+    ctx.globalAlpha = Math.max(0, 1 - s.deadTimer*2);
+    ctx.fillStyle = '#444';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 2, 0, Math.PI*2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    return;
+  }
+  const r = s.side===GREEK ? 3.5 : (s.type===IMMORTAL ? 3.5 : 3);
+  const hpRatio = s.hp / s.maxHp;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(s.x, s.y+r+1, r*0.8, r*0.3, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Body
+  if(s.side===GREEK){
+    // Bronze shield
+    ctx.fillStyle = `rgb(${Math.floor(205*hpRatio)},${Math.floor(127*hpRatio)},${Math.floor(50*hpRatio)})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, r, 0, Math.PI*2);
+    ctx.fill();
+    // Blue cloak accent
+    ctx.fillStyle = `rgba(30,58,122,${0.6*hpRatio})`;
+    ctx.beginPath();
+    ctx.arc(s.x-1, s.y, r*0.5, 0, Math.PI*2);
+    ctx.fill();
+    // Spear
+    ctx.strokeStyle = `rgba(180,160,120,${0.7*hpRatio})`;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(s.x+r, s.y);
+    ctx.lineTo(s.x+r+6, s.y);
+    ctx.stroke();
+  } else {
+    if(s.type===IMMORTAL){
+      ctx.fillStyle = `rgb(${Math.floor(110*hpRatio)},${Math.floor(14*hpRatio+40)},${Math.floor(130*hpRatio)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, r, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(255,215,0,${0.4*hpRatio})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y-1, r*0.4, 0, Math.PI*2);
+      ctx.fill();
+    } else if(s.type===ARCHER){
+      ctx.fillStyle = `rgb(${Math.floor(160*hpRatio)},${Math.floor(100*hpRatio)},${Math.floor(30*hpRatio)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, r, 0, Math.PI*2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = `rgb(${Math.floor(180*hpRatio)},${Math.floor(40*hpRatio)},${Math.floor(40*hpRatio)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, r, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  // Shield wall glow
+  if(s.side===GREEK && shieldActive > 0){
+    ctx.strokeStyle = 'rgba(100,180,255,0.3)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, r+2, 0, Math.PI*2);
+    ctx.stroke();
+  }
+}
+
+/* ═══════════════════ PARTICLES ═══════════════════ */
+let particles = [];
+function addParticle(x, y, color, life){
+  particles.push({
+    x, y, vx:(Math.random()-0.5)*30, vy:(Math.random()-0.5)*30,
+    life, maxLife:life, color, r: 1+Math.random()*1.5
+  });
+}
+function updateParticles(dt){
+  for(let i=particles.length-1; i>=0; i--){
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= 0.95;
+    p.vy *= 0.95;
+    p.life -= dt;
+    if(p.life <= 0) particles.splice(i, 1);
+  }
+}
+function drawParticles(){
+  for(const p of particles){
+    ctx.globalAlpha = p.life / p.maxLife;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * (p.life/p.maxLife), 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ═══════════════════ GAME STATE ═══════════════════ */
+const ST = { TITLE:0, DAY_INTRO:1, PLAYING:2, DAY_END:3, ENDING:4 };
+let state = ST.TITLE;
+let greeks = [], persians = [];
+let greekCount = 7000;
+let greekDisplayCount = 0;
+let totalDefeated = 0;
+let currentDay = 1;
+let currentWave = 0;
+let waveTimer = 0;
+let waveActive = false;
+let waveSpawnLeft = 0;
+let waveSpawnTimer = 0;
+let dayWaves = [];
+let lineX = NARROW_X; // normalized X position of Greek defensive line
+let shieldActive = 0;
+let pushActive = 0;
+let shieldCooldown = 0;
+let pushCooldown = 0;
+let gameTime = 0;
+let flanking = false;
+let lastStandMode = false;
+
+/* ═══════════════════ WAVE DEFINITIONS ═══════════════════ */
+const DAYS = [
+  { // Day 1
+    waves: [
+      { type: INF, count: 35, speed: 0.45, label: 'ja:メディア軍|en:Medes' },
+      { type: INF, count: 50, speed: 0.48, label: 'ja:キッシア軍|en:Cissians' },
+      { type: INF, count: 65, speed: 0.5, label: 'ja:ペルシャ歩兵|en:Persian Infantry' },
+    ]
+  },
+  { // Day 2
+    waves: [
+      { type: INF, count: 60, speed: 0.5, label: 'ja:ペルシャ混成軍|en:Persian Combined' },
+      { type: ARCHER, count: 40, speed: 0.4, label: 'ja:弓兵隊|en:Archers' },
+      { type: IMMORTAL, count: 35, speed: 0.5, label: 'ja:不死隊（アタナトイ）|en:The Immortals' },
+    ]
+  },
+  { // Day 3
+    waves: [
+      { type: INF, count: 80, speed: 0.55, label: 'ja:総攻撃|en:Full Assault' },
+      { type: IMMORTAL, count: 50, speed: 0.6, flank: true, label: 'ja:挟撃 — 最後の抗戦|en:Pincer — Last Stand' },
+    ]
+  }
+];
+
+/* ═══════════════════ GREEK LINE SETUP ═══════════════════ */
+function setupGreekLine(){
+  greeks = [];
+  const lx = lineX * W;
+  const pw = passWidth(lineX);
+  const cy = passCenter(lineX);
+  const rows = Math.min(6, Math.ceil(greekDisplayCount / 12));
+  const perRow = Math.min(14, Math.ceil(greekDisplayCount / rows));
+  const spacing = Math.min(9, pw / (perRow + 1));
+
+  let placed = 0;
+  for(let r = 0; r < rows && placed < greekDisplayCount; r++){
+    const rx = lx - r * 8;
+    const rowCount = Math.min(perRow, greekDisplayCount - placed);
+    for(let i = 0; i < rowCount; i++){
+      const sy = cy - (rowCount-1)*spacing/2 + i*spacing;
+      if(isInPass(rx, sy)){
+        greeks.push(makeSoldier(GREEK, INF, rx, sy));
+        placed++;
+      }
+    }
+  }
+}
+
+/* ═══════════════════ SPAWN PERSIANS ═══════════════════ */
+function spawnPersian(wave, fromFlank){
+  const type = wave.type;
+  let x, y;
+  if(fromFlank){
+    x = W * 0.08 + Math.random() * W * 0.1;
+    const cy = passCenter(x/W);
+    const pw = passWidth(x/W);
+    y = cy + (Math.random()-0.5) * pw * 0.7;
+  } else {
+    x = W + 10 + Math.random() * 30;
+    const nx = Math.min(0.98, x/W);
+    const cy = passCenter(nx);
+    const pw = passWidth(nx);
+    y = cy + (Math.random()-0.5) * pw * 0.6;
+  }
+  const s = makeSoldier(PERSIAN, type, x, y);
+  s.spd = wave.speed || 0.5;
+  s.fromFlank = !!fromFlank;
+  persians.push(s);
+}
+
+/* ═══════════════════ COMBAT ═══════════════════ */
+function updateCombat(dt){
+  const combatRange = 14;
+  const shieldMult = shieldActive > 0 ? 0.5 : 1.0;
+  const pushAtkMult = pushActive > 0 ? 1.6 : 1.0;
+  const pushDefMult = pushActive > 0 ? 1.3 : 1.0;
+
+  // Reset all alive soldiers to march each frame
+  for(const g of greeks) if(g.state!=='dead') g.state='march';
+  for(const p of persians) if(p.state!=='dead') p.state='march';
+
+  // Greek attacks: each Greek finds nearest Persian in range
+  for(const g of greeks){
+    if(g.state==='dead') continue;
+    let nearestDist = Infinity;
+    let nearestP = null;
+    for(const p of persians){
+      if(p.state==='dead') continue;
+      const d = Math.hypot(g.x-p.x, g.y-p.y);
+      if(d < nearestDist){ nearestDist=d; nearestP=p; }
+    }
+    if(nearestP && nearestDist < combatRange){
+      g.state = 'fight';
+      nearestP.state = 'fight';
+      g.cooldown -= dt;
+      if(g.cooldown <= 0){
+        g.cooldown = 0.35;
+        const dmg = g.atk * pushAtkMult * (0.8+Math.random()*0.4);
+        nearestP.hp -= dmg;
+        addParticle(nearestP.x, nearestP.y, '#ffa500', 0.3);
+        if(nearestP.hp <= 0){
+          nearestP.state = 'dead';
+          nearestP.deadTimer = 0;
+          totalDefeated++;
+          for(let i=0;i<3;i++) addParticle(nearestP.x, nearestP.y, '#ff4444', 0.4);
+        }
+      }
+    }
+  }
+
+  // Persian attacks: each marching Persian checks if near any Greek
+  for(const p of persians){
+    if(p.state!=='march') continue;
+    let nearestG = null, nearestD = Infinity;
+    for(const g of greeks){
+      if(g.state==='dead') continue;
+      const d = Math.hypot(p.x-g.x, p.y-g.y);
+      if(d < nearestD){ nearestD=d; nearestG=g; }
+    }
+    if(nearestG && nearestD < combatRange){
+      p.state = 'fight';
+      nearestG.state = 'fight';
+      p.cooldown -= dt;
+      if(p.cooldown <= 0){
+        p.cooldown = 0.45;
+        const dmg = p.atk * shieldMult * pushDefMult * (0.7+Math.random()*0.3);
+        nearestG.hp -= dmg;
+        addParticle(nearestG.x, nearestG.y, '#ffcc00', 0.25);
+        if(nearestG.hp <= 0){
+          nearestG.state = 'dead';
+          nearestG.deadTimer = 0;
+          greekCount--;
+          greekDisplayCount = Math.max(0, greekDisplayCount-1);
+          for(let i=0;i<3;i++) addParticle(nearestG.x, nearestG.y, '#cd7f32', 0.5);
+        }
+      }
+    }
+  }
+}
+
+/* ═══════════════════ MOVEMENT ═══════════════════ */
+function updateMovement(dt){
+  const baseSpeed = 60;
+
+  for(const p of persians){
+    if(p.state!=='march') continue;
+    // Find nearest Greek
+    let targetX = lineX * W;
+    let targetY = passCenter(lineX);
+    let minD = Infinity;
+    for(const g of greeks){
+      if(g.state==='dead') continue;
+      const d = Math.hypot(p.x-g.x, p.y-g.y);
+      if(d < minD){ minD=d; targetX=g.x; targetY=g.y; }
+    }
+
+    const dx = targetX - p.x;
+    const dy = targetY - p.y;
+    const dist = Math.sqrt(dx*dx+dy*dy);
+    if(dist > 2){
+      const speed = baseSpeed * p.spd;
+      p.x += (dx/dist) * speed * dt;
+      p.y += (dy/dist) * speed * dt;
+      // Constrain to pass
+      const nx = Math.max(0.02, Math.min(0.98, p.x/W));
+      const top = mtnEdge(nx)*H + 5;
+      const bot = seaEdge(nx)*H - 5;
+      p.y = Math.max(top, Math.min(bot, p.y));
+    }
+  }
+
+  // Push effect: Greeks move forward slightly
+  if(pushActive > 0){
+    for(const g of greeks){
+      if(g.state==='dead') continue;
+      g.x += baseSpeed * 0.3 * dt;
+    }
+  }
+}
+
+/* ═══════════════════ UPDATE ═══════════════════ */
+function update(dt){
+  if(state !== ST.PLAYING) return;
+
+  gameTime += dt;
+  shieldActive = Math.max(0, shieldActive - dt);
+  pushActive = Math.max(0, pushActive - dt);
+  shieldCooldown = Math.max(0, shieldCooldown - dt);
+  pushCooldown = Math.max(0, pushCooldown - dt);
+
+  document.getElementById('bs').classList.toggle('cd', shieldCooldown > 0);
+  document.getElementById('bp').classList.toggle('cd', pushCooldown > 0);
+
+  // Wave spawning
+  if(waveActive && waveSpawnLeft > 0){
+    waveSpawnTimer -= dt;
+    if(waveSpawnTimer <= 0){
+      waveSpawnTimer = 0.15 + Math.random()*0.2;
+      const wave = dayWaves[currentWave];
+      const doFlank = wave.flank && flanking && Math.random() < 0.4;
+      spawnPersian(wave, doFlank);
+      waveSpawnLeft--;
+    }
+  }
+
+  // Check if wave is cleared
+  if(waveActive && waveSpawnLeft <= 0){
+    const alive = persians.filter(p=>p.state!=='dead');
+    if(alive.length === 0){
+      waveActive = false;
+      currentWave++;
+      if(currentWave >= dayWaves.length){
+        // Day complete
+        setTimeout(()=>{
+          if(lastStandMode){
+            showEnding();
+          } else {
+            showDayEnd();
+          }
+        }, 800);
+      } else {
+        waveTimer = 2.5;
+      }
+    }
+  }
+
+  // Between-wave timer
+  if(!waveActive && waveTimer > 0){
+    waveTimer -= dt;
+    if(waveTimer <= 0){
+      startWave();
+    }
+  }
+
+  // Update dead timers
+  for(const s of [...greeks, ...persians]){
+    if(s.state==='dead'){
+      s.deadTimer += dt;
+    }
+  }
+
+  // Remove long-dead
+  greeks = greeks.filter(s => s.state!=='dead' || s.deadTimer < 1);
+  persians = persians.filter(s => s.state!=='dead' || s.deadTimer < 1);
+
+  updateMovement(dt);
+  updateCombat(dt);
+  updateParticles(dt);
+
+  // Check game over (all Greeks dead)
+  if(greekDisplayCount <= 0 || greeks.filter(g=>g.state!=='dead').length === 0){
+    if(lastStandMode || greekCount <= 0){
+      setTimeout(()=> showEnding(), 1200);
+      state = ST.DAY_END;
+    } else {
+      // Replenish from reserves
+      greekDisplayCount = Math.min(greekCount, 70);
+      setupGreekLine();
+    }
+  }
+
+  updateHUD();
+}
+
+/* ═══════════════════ DRAW ═══════════════════ */
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawTerrain();
+
+  // Draw defensive line indicator
+  if(state === ST.PLAYING){
+    const lx = lineX * W;
+    ctx.strokeStyle = 'rgba(100,180,255,0.15)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    ctx.moveTo(lx, mtnEdge(lineX)*H+4);
+    ctx.lineTo(lx, seaEdge(lineX)*H-4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Draw soldiers (Persians behind, Greeks in front)
+  for(const p of persians) drawSoldier(p);
+  for(const g of greeks) drawSoldier(g);
+  drawParticles();
+
+  // Persian army mass indicator (off-screen count)
+  if(state === ST.PLAYING && waveSpawnLeft > 0){
+    const arrowX = W - 20;
+    const cy = passCenter(0.95);
+    ctx.fillStyle = 'rgba(180,40,40,0.5)';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('◀ '+waveSpawnLeft, arrowX, cy);
+  }
+}
+
+/* ═══════════════════ GAME LOOP ═══════════════════ */
+let lastTime = performance.now();
+function loop(){
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+setInterval(()=>{ if(state===ST.PLAYING){ update(0.033); draw(); } }, 33);
+
+/* ═══════════════════ UI ═══════════════════ */
+function updateHUD(){
+  const dayLabel = lang==='ja' ? `${currentDay}${t('day')}` : `Day ${currentDay}`;
+  document.getElementById('hd').innerHTML = dayLabel;
+  document.getElementById('hg').innerHTML = `${t('greeks')}: <span class="v">${greekCount}</span>`;
+  document.getElementById('hk').innerHTML = `${t('defeated')}: <span class="v">${totalDefeated}</span>`;
+}
+
+function showOverlay(html){
+  const ov = document.getElementById('ov');
+  document.getElementById('ov-c').innerHTML = html;
+  ov.classList.add('on');
+}
+function hideOverlay(){
+  document.getElementById('ov').classList.remove('on');
+}
+
+function showTitle(){
+  state = ST.TITLE;
+  document.getElementById('hud').classList.remove('on');
+  document.getElementById('tact').classList.remove('on');
+  document.getElementById('pass-hint').classList.remove('on');
+  showOverlay(`
+    <h1>${t('title')}</h1>
+    <div class="sub">${t('titleSub')}</div>
+    <div class="nar">${t('titleNar')}</div>
+    <button class="btn-go" onclick="startGame()">${t('start')}</button>
+  `);
+}
+
+function startGame(){
+  greekCount = 7000;
+  totalDefeated = 0;
+  currentDay = 1;
+  flanking = false;
+  lastStandMode = false;
+  lineX = NARROW_X;
+  persians = [];
+  particles = [];
+  showDayIntro();
+}
+
+function showDayIntro(){
+  state = ST.DAY_INTRO;
+  document.getElementById('hud').classList.remove('on');
+  document.getElementById('tact').classList.remove('on');
+  document.getElementById('pass-hint').classList.remove('on');
+  const key = `day${currentDay}`;
+  showOverlay(`
+    <h2>${t(key+'title')}</h2>
+    <div class="nar">${t(key+'nar')}</div>
+    <button class="btn-go" onclick="startDay()">${t('start')}</button>
+  `);
+}
+
+function startDay(){
+  state = ST.PLAYING;
+  hideOverlay();
+  document.getElementById('hud').classList.add('on');
+  document.getElementById('tact').classList.add('on');
+  document.getElementById('pass-hint').classList.add('on');
+
+  dayWaves = DAYS[currentDay-1].waves;
+  currentWave = 0;
+  persians = [];
+  particles = [];
+
+  if(currentDay === 3){
+    lastStandMode = true;
+    greekCount = 1000;
+    lineX = NARROW_X;
+  }
+
+  greekDisplayCount = Math.min(greekCount, currentDay===3 ? 55 : 70);
+  setupGreekLine();
+  updateHUD();
+
+  waveTimer = 1.5;
+  waveActive = false;
+}
+
+function startWave(){
+  const wave = dayWaves[currentWave];
+  waveActive = true;
+  waveSpawnLeft = wave.count;
+  waveSpawnTimer = 0;
+
+  if(wave.flank){
+    flanking = true;
+  }
+
+  // Show wave announcement
+  const parts = wave.label.split('|');
+  const label = lang==='ja' ? parts[0].replace('ja:','') : parts[1].replace('en:','');
+  const wn = t('wave').replace('{n}', currentWave+1);
+  const el = document.getElementById('wa');
+  el.textContent = `${wn} — ${label}`;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+
+  if(wave.flank){
+    setTimeout(()=>{
+      const el2 = document.getElementById('wa');
+      el2.textContent = t('flanked');
+      el2.classList.remove('show');
+      void el2.offsetWidth;
+      el2.classList.add('show');
+    }, 3000);
+  }
+}
+
+function showDayEnd(){
+  state = ST.DAY_END;
+  document.getElementById('tact').classList.remove('on');
+  document.getElementById('pass-hint').classList.remove('on');
+
+  const nextDay = currentDay + 1;
+  showOverlay(`
+    <h2>${lang==='ja'?`第${currentDay}日 終了`:`Day ${currentDay} Complete`}</h2>
+    <div class="nar">
+      ${lang==='ja'?`ペルシャ兵 <b>${totalDefeated}</b> 人を撃破。ギリシャ軍残存 <b>${greekCount}</b> 人。`
+        :`<b>${totalDefeated}</b> Persians defeated. <b>${greekCount}</b> Greeks remain.`}
+    </div>
+    <button class="btn-go" onclick="nextDay()">${lang==='ja'?'次の日へ':'Next Day'}</button>
+  `);
+
+  currentDay = nextDay;
+}
+
+function nextDay(){
+  showDayIntro();
+}
+
+function showEnding(){
+  state = ST.ENDING;
+  document.getElementById('hud').classList.remove('on');
+  document.getElementById('tact').classList.remove('on');
+  document.getElementById('pass-hint').classList.remove('on');
+
+  showOverlay(`
+    <h2>${t('ending')}</h2>
+    <div class="nar">${t('endNar')}</div>
+    <div class="epi">${t('epitaph').replace(/\n/g,'<br>')}<br><small>${t('epitaphAttr')}</small></div>
+    <div class="nar" style="text-align:center;color:rgba(232,213,183,.6)">
+      <b>${t('yourScore')}</b><br>
+      ${t('persDefeated')}: <b style="color:#ffd700">${totalDefeated}</b><br>
+      ${t('greeksRemain')}: <b style="color:#cd7f32">${Math.max(0,greekCount)}</b>
+    </div>
+    <button class="btn-go" onclick="showTitle()">${t('replay')}</button>
+  `);
+}
+
+/* ═══════════════════ TACTICS ═══════════════════ */
+function doShield(){
+  if(shieldCooldown > 0) return;
+  shieldActive = 5;
+  shieldCooldown = 12;
+}
+function doPush(){
+  if(pushCooldown > 0) return;
+  pushActive = 3;
+  pushCooldown = 15;
+  // Push Greeks forward
+  for(const g of greeks){
+    if(g.state!=='dead') g.x += 15;
+  }
+}
+
+/* ═══════════════════ INPUT ═══════════════════ */
+function handleTap(cx, cy){
+  if(state !== ST.PLAYING) return;
+  if(!isInPass(cx, cy)) return;
+  const nx = cx / W;
+  if(nx < 0.15 || nx > 0.75) return;
+  lineX = nx;
+  // Reposition Greeks smoothly
+  const lx = lineX * W;
+  const pw = passWidth(lineX);
+  const pcy = passCenter(lineX);
+  const alive = greeks.filter(g=>g.state!=='dead');
+  const rows = Math.min(6, Math.ceil(alive.length / 12));
+  const perRow = Math.min(14, Math.ceil(alive.length / rows));
+  const spacing = Math.min(9, pw / (perRow+1));
+  let idx = 0;
+  for(let r=0; r<rows && idx<alive.length; r++){
+    const rx = lx - r*8;
+    const rowCount = Math.min(perRow, alive.length-idx);
+    for(let i=0; i<rowCount && idx<alive.length; i++){
+      const sy = pcy - (rowCount-1)*spacing/2 + i*spacing;
+      alive[idx].x = rx;
+      alive[idx].y = sy;
+      idx++;
+    }
+  }
+}
+
+cvs.addEventListener('pointerdown', e => {
+  const rect = cvs.getBoundingClientRect();
+  const x = (e.clientX - rect.left);
+  const y = (e.clientY - rect.top);
+  handleTap(x, y);
+});
+
+/* ═══════════════════ INIT ═══════════════════ */
+setLang('ja');
+showTitle();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
